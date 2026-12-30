@@ -1,4 +1,4 @@
-import "../src/lib.wang" as toml;
+import "../src/Toml.wang" as Toml;
 
 @Version("1")
 
@@ -13,27 +13,59 @@ count = 42
 [game]
 title = 'Potato'
 "#;
-    const d = toml.Parse(src);
+    const d = Toml.Parse(src);
     Assert(d.Ok);
-    AssertEq(toml.Get(d, "name", ""), "Neko");
-    Assert(toml.GetBool(d, "enabled", false));
-    AssertEq(toml.GetInt(d, "dependencies.count", 0), 42);
-    Assert(toml.Get(d, "dependencies.wjson", "").Len() > 5);
-    AssertEq(toml.Get(d, "game.title", ""), "Potato");
-    Assert(toml.Has(d, "game.title"));
-    Assert(!toml.Has(d, "game.missing"));
-    AssertEq(toml.Get(d, "missing", "fb"), "fb");
+    AssertEq(Toml.Get(d, "name", ""), "Neko");
+    Assert(Toml.GetBool(d, "enabled", false));
+    AssertEq(Toml.GetInt(d, "dependencies.count", 0), 42);
+    Assert(Toml.Get(d, "dependencies.wjson", "").Len() > 5);
+    AssertEq(Toml.Get(d, "game.title", ""), "Potato");
+    Assert(Toml.Has(d, "game.title"));
+    Assert(!Toml.Has(d, "game.missing"));
+    AssertEq(Toml.Get(d, "missing", "fb"), "fb");
 }
 
 @Test
 fn rejects_malformed_lines_and_empty_tables(){
-    const bad = toml.Parse("broken line\n");
+    const bad = Toml.Parse("broken line\n");
     Assert(!bad.Ok);
     Assert(bad.Error != "");
-    const bad2 = toml.Parse("[]\n");
+    const bad2 = Toml.Parse("[]\n");
     Assert(!bad2.Ok);
-    const ok = toml.Parse("[a.b]\nx = 1\n");
+    const ok = Toml.Parse("[a.b]\nx = 1\n");
     Assert(ok.Ok);
-    AssertEq(toml.GetInt(ok, "a.b.x", 0), 1);
-    AssertEq(toml.Keys(ok).Len(), 1);
+    AssertEq(Toml.GetInt(ok, "a.b.x", 0), 1);
+    AssertEq(Toml.Keys(ok).Len(), 1);
+}
+
+@Test
+fn EscapesRawContainersAndCheckedIntegerBoundaries() {
+    const d = Toml.Parse(r##"name = "a\"#b\\n" # note
+min = -9223372036854775808
+max = 9223372036854775807
+literal = 'a#b'
+unicode = "\u9aa8\U00025ad7"
+items = [1, true, "x", { x = 2 },]
+x.y = "ok"
+"##);
+    Assert(d.Ok);
+    AssertEq(Toml.Get(d, "name", ""), "a\"#b\\n");
+    AssertEq(Toml.Get(d, "literal", ""), "a#b");
+    AssertEq(Toml.Get(d, "unicode", ""), "骨𥫗");
+    AssertEq(Toml.GetInt(d,"min",0),-9223372036854775807-1);
+    AssertEq(Toml.GetInt(d,"max",0),9223372036854775807);
+    AssertEq(Toml.Get(d,"x.y",""),"ok");
+    Assert(Toml.Get(d,"items","").StartsWith("[1"));
+    const malformed = Toml.Parse("x = \"abc\"\ny = \"9223372036854775808\"");
+    Assert(malformed.Ok);
+    AssertEq(Toml.GetInt(malformed,"x",7),7);
+    AssertEq(Toml.GetInt(malformed,"y",8),8);
+}
+
+@Test
+fn StrictSubsetRefusesAmbiguityAndPartialData() {
+    for text in ["a=1\na=2","a.b=1\na=2","a=1\n[a]\nb=2","[a]\nx=1\n[a]\ny=2","a..b=1","a=1\n[a.b]\nx=2","a=\"oops","a=\"x\"tail","a=\"\\q\"","a=9223372036854775808","a=01","a=[1,,2]","a=[1",r#"a={x=1,x=2}"#,r#"a={x=1,}"#,r#"a={x=1,x.y=2}"#,"[[a]]\nx=1","a=2026-01-01","a=1\rb=2","a=1\u{0}"] {
+        const bad=Toml.Parse(text);
+        Assert(!bad.Ok);AssertEq(bad.Entries.Keys().Len(),0);
+    }
 }

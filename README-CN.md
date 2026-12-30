@@ -2,23 +2,6 @@
 
 [English](README.md) | 简体中文
 
-纯 Wang TOML 子集解析库：`#` 注释、`[table]`、点分键、`key = value`；字符串去引号，整数/布尔/数组/内联表保留原始文本。
+有界严格 TOML 子集，不是完整规范实现。Parse 返回 Ok/Error/Entries；错误有行号，不交付部分键。区分大小写 ASCII 裸键/点分键、表、注释、单行基本/字面字符串（简单及合法 Unicode 转义）、int64 十进制、布尔、验证过的单行数组与内联表（保留原始文本）。拒绝重复/冲突路径、重复表、非法引号和容器、未支持标量及非法控制字符。明确不支持带引号键、浮点、日期、其他进制/下划线、多行值及数组表。限制 1MiB UTF-8、8192行、8192 Unicode 标量/行、4096键、32路径段、256字符/段、256容器项、16层嵌套。GetInt 检查十进制范围，无效/缺失返回调用方 fallback；GetBool 只接受 true/false。没有完整序列化或配置执行。
 
-## API
-
-- `Parse(text) -> Toml`（`Ok`、`Error`、`Entries`）
-- `Get`、`GetInt`、`GetBool`、`Has`、`Keys`
-
-## 依赖示例
-
-```toml
-[dependencies]
-toml = { git = "https://github.com/neko233-com/wang-toml", tag = "v0.1.0" }
-```
-
-## 测试
-
-```bash
-wang test tests/Toml.test.wang
-wang test --native tests/Toml.test.wang
-```
+消费者依赖及 import 使用 Toml；发行包名、来源保持不变，锁定精确提交。main 0.2.0，旧标签不变。实际 CWANG=0 19f26890 严格检查及 4/4 VM 通过，无新增原生/跨平台证明。

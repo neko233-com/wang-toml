@@ -2,23 +2,6 @@
 
 English | [简体中文](README-CN.md)
 
-Pure Wang TOML subset parser: `#` comments, `[table]`, dotted keys, `key = value`; string values unquoted, int/bool/array/inline-table values exposed as trimmed raw text.
+Bounded strict TOML **subset**, not a full TOML implementation. `Parse(text)->Toml` returns Ok/Error/Entries; failure returns no partial keys, with a line number. Case-sensitive bare ASCII/dotted keys, tables, comments, single-line basic/literal strings (standard simple escapes and valid Unicode escapes), signed decimal int64, booleans, validated single-line arrays and inline tables exposed as original trimmed raw text. Duplicate/conflicting paths, repeated tables, malformed strings/containers, unsupported scalars and invalid line controls refuse. Quoted keys, floats, datetime, radices/underscores, multiline values and array-of-tables are intentionally unsupported. Limits: 1 MiB UTF-8, 8192 lines, 8192 Unicode scalars/line, 4096 entries, 32 key segments, 256 chars/segment, 256 items/container, nesting depth 16. `Get/Has/Keys`, `GetInt` checks decimal int64 syntax/range (fallback on absent or malformed, including quoted values), `GetBool` exact true/false. No general TOML serialization or config execution.
 
-## API
-
-- `Parse(text) -> Toml` (`Ok`, `Error`, `Entries`)
-- `Get`, `GetInt`, `GetBool`, `Has`, `Keys`
-
-## Dependency example
-
-```toml
-[dependencies]
-toml = { git = "https://github.com/neko233-com/wang-toml", tag = "v0.1.0" }
-```
-
-## Test
-
-```bash
-wang test tests/Toml.test.wang
-wang test --native tests/Toml.test.wang
-```
+Use exact consumer dependency alias `Toml` and `import Toml;`, preserve distribution name, origin and reviewed commit. Version 0.2.0 main (old tags unchanged). Actual CWANG=0 strict compiler 19f2689062bb47d7bda30414ebe1b4c352696c47faf16c166d863b6e27d1cc55: root/test ownership strict and 4/4 primary VM; no new native/platform claim.
